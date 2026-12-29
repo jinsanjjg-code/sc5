@@ -1,4 +1,4 @@
-name: UI3D phase4 prototype
+name: UI3D phase5 prototype
 on:
   workflow_dispatch:
   push:
@@ -11,7 +11,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - name: Install deps
@@ -20,18 +20,18 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             build-essential cmake libgl1-mesa-dev libx11-dev libxrandr-dev \
             libxinerama-dev libxcursor-dev libxi-dev xvfb
-      - name: Cache pip + cmake + glad + panel raw
+      - name: Cache pip + cmake + glad + panels
         uses: actions/cache@v4
         with:
           path: |
             ~/.cache/pip
             build-ui3d
             ui3d/third_party/glad
-            artifacts/panel.raw
-          key: ui3d-phase4-${{ runner.os }}-${{ hashFiles('ui3d/**', 'tools/panel_to_raw.py') }}
+            artifacts/panels
+          key: ui3d-phase5-${{ runner.os }}-${{ hashFiles('ui3d/**', 'tools/panel_to_raw.py') }}
           restore-keys: |
-            ui3d-phase4-${{ runner.os }}-
-      - name: Checkout 55 panel asset
+            ui3d-phase5-${{ runner.os }}-
+      - name: Checkout 55 panel assets
         uses: actions/checkout@v4
         with:
           repository: jinsanjjg-code/55
@@ -39,15 +39,20 @@ jobs:
           path: gearmulator
           sparse-checkout: |
             source/ronaldo/88emu/88emuplayer/assets/sc88pro_panel.png
+            source/ronaldo/88emu/88emuplayer/assets/sc8850_panel.png
+            source/ronaldo/88emu/88emuplayer/assets/sc880_panel.png
+            source/ronaldo/88emu/88emuplayer/assets/cm32l_panel.png
+            source/ronaldo/88emu/88emuplayer/assets/mv30_panel.png
           sparse-checkout-cone-mode: false
-      - name: Panel to RAW3 (max 1024)
+      - name: Panels to RAW3
         run: |
           python3 -m pip install --user Pillow
-          mkdir -p artifacts
-          python3 tools/panel_to_raw.py \
-            --in gearmulator/source/ronaldo/88emu/88emuplayer/assets/sc88pro_panel.png \
-            --out artifacts/panel.raw \
-            --max-edge 1024
+          mkdir -p artifacts/panels
+          A=gearmulator/source/ronaldo/88emu/88emuplayer/assets
+          for pair in sc88pro:sc88pro_panel.png sc8850:sc8850_panel.png sc880:sc880_panel.png cm32l:cm32l_panel.png mv30:mv30_panel.png; do
+            tag=${pair%%:*}; file=${pair##*:}
+            python3 tools/panel_to_raw.py --in "$A/$file" --out "artifacts/panels/${tag}.raw" --max-edge 1024
+          done
       - name: Generate glad
         run: |
           python3 -m pip install --user glad
@@ -56,14 +61,25 @@ jobs:
         run: |
           cmake -S ui3d -B build-ui3d -DCMAKE_BUILD_TYPE=Release
           cmake --build build-ui3d --parallel 2
-      - name: Headless run with panel
+      - name: Headless all models
         run: |
-          xvfb-run -a ./build-ui3d/ui3d_phase3 --headless --panel artifacts/panel.raw
-      - name: Upload binary
+          set -e
+          for m in legacy 8850 880 cm mv30; do
+            case $m in
+              legacy) p=artifacts/panels/sc88pro.raw ;;
+              8850) p=artifacts/panels/sc8850.raw ;;
+              880) p=artifacts/panels/sc880.raw ;;
+              cm) p=artifacts/panels/cm32l.raw ;;
+              mv30) p=artifacts/panels/mv30.raw ;;
+            esac
+            echo "=== model $m ==="
+            xvfb-run -a ./build-ui3d/ui3d_phase3 --headless --model "$m" --panel "$p"
+          done
+      - name: Upload
         uses: actions/upload-artifact@v4
         with:
-          name: ui3d-phase4-linux
+          name: ui3d-phase5-linux
           path: |
             build-ui3d/ui3d_phase3
-            artifacts/panel.raw
+            artifacts/panels
           retention-days: 14

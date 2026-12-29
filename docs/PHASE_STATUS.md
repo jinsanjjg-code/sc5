@@ -2,18 +2,20 @@
 
 | Phase | Status | Notes |
 |-------|--------|-------|
-| 0 Inventory + plan | **done** | `docs/UI_3D_CONVERSION.md` |
-| 1 Positioned element map | **done** | extractor + CI |
-| 2 Atlas budget tool | **done** | `tools/build_ui_atlas.py`, `tools/panel_to_raw.py` |
-| 3 GL3.3 chassis + knob | **done** | `ui3d/` + CI |
-| 4 Legacy buttons/LEDs + panel albedo | **in progress** | 29 buttons + 4 LEDs; `sc88pro_panel.png` → RAW3 ≤1024 |
-| 5–7 | pending | other models, settings, 8600 GS perf |
+| 0–2 | **done** | inventory, map, atlas tools |
+| 3 | **done** | chassis + volume knob |
+| 4 | **done** | Legacy buttons/LEDs + sc88pro panel |
+| 5 | **in progress** | multi-model: legacy, 8850, 880, cm, mv30 + 5 panels |
+| 6–7 | pending | settings UI, 8600 GS perf |
 
-## Phase 4
+## Phase 5 models (`--model`)
 
-- Legacy control quads raised in Z from RML coordinates
-- LEDs slightly higher + emissive bias in shader uniforms
-- Panel albedo from 55 `sc88pro_panel.png` via `tools/panel_to_raw.py` (VRAM budget)
-- Hits still RmlUi 2D
+| name | controls | panel RAW |
+|------|----------|-----------|
+| legacy | 29 btn + 4 led | sc88pro.raw |
+| 8850 | 21 controls | sc8850.raw |
+| 880 | 20 controls | sc880.raw |
+| cm | 1 MIDI led | cm32l.raw |
+| mv30 | 12 keys | mv30.raw |
 
-**Not claimed:** full 3D product complete.
+Hits still RmlUi 2D. Not a full product claim.
