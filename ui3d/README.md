@@ -1,16 +1,10 @@
-# ui3d Phase 6
+# ui3d Phase 7 (Windows x64)
 
-GL 3.3 prototype: multi-model + **chrome** (playlist / transport / LCD / device).
+GeForce **8600 GS** budget build. Linux CI not used.
 
-```bash
-# Linux
-./ui3d_phase3 --headless --model legacy --panel artifacts/panels/sc88pro.raw
-
-# Windows x64 (CI artifact)
+```bat
+ui3d_phase3.exe --mesh-only --model legacy --budget
 ui3d_phase3.exe --headless --model legacy --panel sc88pro.raw
 ```
 
-Models: `legacy` `8850` `880` `cm` `mv30`
-
-Target: GeForce 8600 GS class (NdotL, ≤1024 panel edge).
-Hits: RmlUi 2D unchanged.
+Panel max edge **512**. Artifact: `ui3d-phase7-windows-x64`.
