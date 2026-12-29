@@ -1,9 +1,10 @@
-name: UI3D phase3 prototype
+name: UI3D phase4 prototype
 on:
   workflow_dispatch:
   push:
     paths:
       - 'ui3d/**'
+      - 'tools/panel_to_raw.py'
       - '.github/workflows/ui3d-prototype.yml'
 permissions:
   contents: read
@@ -19,16 +20,34 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             build-essential cmake libgl1-mesa-dev libx11-dev libxrandr-dev \
             libxinerama-dev libxcursor-dev libxi-dev xvfb
-      - name: Cache pip glad + cmake build
+      - name: Cache pip + cmake + glad + panel raw
         uses: actions/cache@v4
         with:
           path: |
             ~/.cache/pip
             build-ui3d
             ui3d/third_party/glad
-          key: ui3d-phase3-${{ runner.os }}-${{ hashFiles('ui3d/**') }}
+            artifacts/panel.raw
+          key: ui3d-phase4-${{ runner.os }}-${{ hashFiles('ui3d/**', 'tools/panel_to_raw.py') }}
           restore-keys: |
-            ui3d-phase3-${{ runner.os }}-
+            ui3d-phase4-${{ runner.os }}-
+      - name: Checkout 55 panel asset
+        uses: actions/checkout@v4
+        with:
+          repository: jinsanjjg-code/55
+          ref: main
+          path: gearmulator
+          sparse-checkout: |
+            source/ronaldo/88emu/88emuplayer/assets/sc88pro_panel.png
+          sparse-checkout-cone-mode: false
+      - name: Panel to RAW3 (max 1024)
+        run: |
+          python3 -m pip install --user Pillow
+          mkdir -p artifacts
+          python3 tools/panel_to_raw.py \
+            --in gearmulator/source/ronaldo/88emu/88emuplayer/assets/sc88pro_panel.png \
+            --out artifacts/panel.raw \
+            --max-edge 1024
       - name: Generate glad
         run: |
           python3 -m pip install --user glad
@@ -37,12 +56,14 @@ jobs:
         run: |
           cmake -S ui3d -B build-ui3d -DCMAKE_BUILD_TYPE=Release
           cmake --build build-ui3d --parallel 2
-      - name: Headless run
+      - name: Headless run with panel
         run: |
-          xvfb-run -a ./build-ui3d/ui3d_phase3 --headless
+          xvfb-run -a ./build-ui3d/ui3d_phase3 --headless --panel artifacts/panel.raw
       - name: Upload binary
         uses: actions/upload-artifact@v4
         with:
-          name: ui3d-phase3-linux
-          path: build-ui3d/ui3d_phase3
+          name: ui3d-phase4-linux
+          path: |
+            build-ui3d/ui3d_phase3
+            artifacts/panel.raw
           retention-days: 14

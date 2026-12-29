@@ -3,17 +3,17 @@
 | Phase | Status | Notes |
 |-------|--------|-------|
 | 0 Inventory + plan | **done** | `docs/UI_3D_CONVERSION.md` |
-| 1 Positioned element map | **done** | `tools/extract_ui_map.py` + CI |
-| 2 Atlas budget tool | **done (scaffold)** | `tools/build_ui_atlas.py` |
-| 3 GL3.3 prototype | **in progress / code landed** | `ui3d/` chassis + volume knob; CI `ui3d-prototype.yml` |
-| 4–7 | pending | full controls, device variants, perf on 8600 GS |
+| 1 Positioned element map | **done** | extractor + CI |
+| 2 Atlas budget tool | **done** | `tools/build_ui_atlas.py`, `tools/panel_to_raw.py` |
+| 3 GL3.3 chassis + knob | **done** | `ui3d/` + CI |
+| 4 Legacy buttons/LEDs + panel albedo | **in progress** | 29 buttons + 4 LEDs; `sc88pro_panel.png` → RAW3 ≤1024 |
+| 5–7 | pending | other models, settings, 8600 GS perf |
 
-## Phase 3 scope
+## Phase 4
 
-- OpenGL 3.3 core, NdotL only (8600 GS class)
-- Chassis extruded plane 612×187 dp
-- Volume knob cylinder at (112+14, 24+14) r=14 from element map
-- Hit path: still RmlUi 2D (visual prototype only)
-- Headless CI on ubuntu + Mesa + xvfb
+- Legacy control quads raised in Z from RML coordinates
+- LEDs slightly higher + emissive bias in shader uniforms
+- Panel albedo from 55 `sc88pro_panel.png` via `tools/panel_to_raw.py` (VRAM budget)
+- Hits still RmlUi 2D
 
-**Not claimed:** full app 3D UI complete.
+**Not claimed:** full 3D product complete.
