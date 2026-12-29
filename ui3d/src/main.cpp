@@ -1,4 +1,4 @@
-// Phase 6: multi-model + chrome + --mesh-only (Windows CI without GPU display).
+// Phase 7: 8600 GS budget. Windows CI: --mesh-only --budget. Hits RmlUi 2D.
 #include <cstdio>
 #include <cmath>
 #include <vector>
@@ -9,6 +9,9 @@
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
 static const float W=612.f,H=187.f,KX=126.f,KY=38.f,KR=14.f;
+// Soft mesh caps for 8600 GS class UI path
+static const size_t kMaxVerts=8000;
+static const size_t kMaxIndices=24000;
 struct V{float p[3],n[3],uv[2];};
 struct Ctrl{const char* id; float x,y,w,h; int led;};
 static const Ctrl kChrome[]={{"playlist",8,8,96,120,3},{"btPlaylistAdd",8,132,28,20,0},{"btPlayerToggle",40,132,28,20,0},{"btPlayerStop",72,132,28,20,0},{"hardwareLcd",156,22,209,76,2},{"btDeviceSelect",370,8,40,16,0},{"outputVolumeWell",112,24,28,28,3}};
@@ -31,41 +34,47 @@ static void raised(std::vector<V>&v,std::vector<unsigned>&ix,float x,float y,flo
 static float zFor(int kind){if(kind==2)return 0.4f;if(kind==1)return 1.5f;if(kind==3)return 0.8f;return 1.2f;}
 static GLuint loadRaw(const char* path,int*outW,int*outH){std::ifstream f(path,std::ios::binary);if(!f)return 0;std::string magic;int tw=0,th=0;f>>magic>>tw>>th;if(magic!="RAW3"||tw<=0||th<=0)return 0;f.get();std::vector<unsigned char> rgb((size_t)tw*th*3);f.read((char*)rgb.data(),(std::streamsize)rgb.size());if(!f)return 0;std::vector<unsigned char> rgba((size_t)tw*th*4);for(int i=0;i<tw*th;i++){rgba[i*4]=rgb[i*3];rgba[i*4+1]=rgb[i*3+1];rgba[i*4+2]=rgb[i*3+2];rgba[i*4+3]=255;}GLuint t;glGenTextures(1,&t);glBindTexture(GL_TEXTURE_2D,t);glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,tw,th,0,GL_RGBA,GL_UNSIGNED_BYTE,rgba.data());glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);if(outW)*outW=tw;if(outH)*outH=th;return t;}
 static GLuint procTex(){const int TW=256,TH=64;std::vector<unsigned char> p(TW*TH*4);for(int y=0;y<TH;y++)for(int x=0;x<TW;x++){int i=(y*TW+x)*4;unsigned char g=(unsigned char)(28+(x+y)%7);p[i]=g;p[i+1]=g+2;p[i+2]=g+4;p[i+3]=255;}GLuint t;glGenTextures(1,&t);glBindTexture(GL_TEXTURE_2D,t);glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,TW,TH,0,GL_RGBA,GL_UNSIGNED_BYTE,p.data());glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);return t;}
+static void buildScene(const Model* model,std::vector<V>& verts,std::vector<unsigned>& idx,int* nBtn,int* nLed,int* nLcd,int* nChrome){
+  verts.clear();idx.clear();*nBtn=*nLed=*nLcd=*nChrome=0;
+  chassis(verts,idx,12.f);cyl(verts,idx,KX,KY,KR,12);
+  for(int i=0;i<kChromeN;i++){const Ctrl&c=kChrome[i];raised(verts,idx,c.x,c.y,c.w,c.h,zFor(c.led));if(c.led==2)(*nLcd)++;else if(c.led==3)(*nChrome)++;else if(c.led==1)(*nLed)++;else (*nBtn)++;}
+  for(int i=0;i<model->n;i++){const Ctrl&c=model->ctrls[i];raised(verts,idx,c.x,c.y,c.w,c.h,zFor(c.led));if(c.led)(*nLed)++;else (*nBtn)++;}
+}
 int main(int argc,char**argv){
-  bool headless=false,meshOnly=false;const char* panelRaw=nullptr;const char* modelName="legacy";
+  bool headless=false,meshOnly=false,budget=false;const char* panelRaw=nullptr;const char* modelName="legacy";
   for(int i=1;i<argc;i++){
     if(std::string(argv[i])=="--headless")headless=true;
     else if(std::string(argv[i])=="--mesh-only")meshOnly=true;
+    else if(std::string(argv[i])=="--budget")budget=true;
     else if(std::string(argv[i])=="--panel"&&i+1<argc)panelRaw=argv[++i];
     else if(std::string(argv[i])=="--model"&&i+1<argc)modelName=argv[++i];
   }
   const Model* model=&kModels[0];
   for(int i=0;i<kModelN;i++)if(std::string(kModels[i].name)==modelName){model=&kModels[i];break;}
   if(meshOnly){
-    std::vector<V> verts;std::vector<unsigned> idx;chassis(verts,idx,12.f);cyl(verts,idx,KX,KY,KR,16);
-    int nBtn=0,nLed=0,nLcd=0,nChrome=0;
-    for(int i=0;i<kChromeN;i++){const Ctrl&c=kChrome[i];raised(verts,idx,c.x,c.y,c.w,c.h,zFor(c.led));if(c.led==2)nLcd++;else if(c.led==3)nChrome++;else if(c.led==1)nLed++;else nBtn++;}
-    for(int i=0;i<model->n;i++){const Ctrl&c=model->ctrls[i];raised(verts,idx,c.x,c.y,c.w,c.h,zFor(c.led));if(c.led)nLed++;else nBtn++;}
-    std::printf("phase6_ok mesh-only model=%s verts=%zu indices=%zu btn=%d led=%d lcd=%d chrome=%d\n",model->name,verts.size(),idx.size(),nBtn,nLed,nLcd,nChrome);
+    std::vector<V> verts;std::vector<unsigned> idx;int nBtn,nLed,nLcd,nChrome;
+    buildScene(model,verts,idx,&nBtn,&nLed,&nLcd,&nChrome);
+    int ok=1;
+    if(verts.size()>kMaxVerts||idx.size()>kMaxIndices)ok=0;
+    std::printf("phase7_ok mesh-only model=%s verts=%zu indices=%zu btn=%d led=%d lcd=%d chrome=%d budget_ok=%d\n",
+      model->name,verts.size(),idx.size(),nBtn,nLed,nLcd,nChrome,ok);
+    if(budget&&!ok){std::fprintf(stderr,"budget fail verts/indices\n");return 5;}
     return 0;
   }
   if(!glfwInit())return 1;
   glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR,3);glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR,3);
   glfwWindowHint(GLFW_OPENGL_PROFILE,GLFW_OPENGL_CORE_PROFILE);
   if(headless)glfwWindowHint(GLFW_VISIBLE,GLFW_FALSE);
-  GLFWwindow* win=glfwCreateWindow(1224,374,"sc5 ui3d phase6",nullptr,nullptr);
+  GLFWwindow* win=glfwCreateWindow(1224,374,"sc5 ui3d phase7",nullptr,nullptr);
   if(!win){std::fprintf(stderr,"glfw window failed\n");glfwTerminate();return 2;}
   glfwMakeContextCurrent(win);
   if(!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress))return 3;
-  std::printf("GL: %s model=%s\n",glGetString(GL_VERSION),model->name);
   std::string vs=slurp("shaders/basic.vert");if(vs.empty())vs=slurp("ui3d/shaders/basic.vert");
   std::string fs=slurp("shaders/basic.frag");if(fs.empty())fs=slurp("ui3d/shaders/basic.frag");
   if(vs.empty()||fs.empty())return 4;
   GLuint P=mkprog(vs.c_str(),fs.c_str());
-  std::vector<V> verts;std::vector<unsigned> idx;chassis(verts,idx,12.f);cyl(verts,idx,KX,KY,KR,16);
-  int nBtn=0,nLed=0,nLcd=0,nChrome=0;
-  for(int i=0;i<kChromeN;i++){const Ctrl&c=kChrome[i];raised(verts,idx,c.x,c.y,c.w,c.h,zFor(c.led));if(c.led==2)nLcd++;else if(c.led==3)nChrome++;else if(c.led==1)nLed++;else nBtn++;}
-  for(int i=0;i<model->n;i++){const Ctrl&c=model->ctrls[i];raised(verts,idx,c.x,c.y,c.w,c.h,zFor(c.led));if(c.led)nLed++;else nBtn++;}
+  std::vector<V> verts;std::vector<unsigned> idx;int nBtn,nLed,nLcd,nChrome;
+  buildScene(model,verts,idx,&nBtn,&nLed,&nLcd,&nChrome);
   GLuint vao,vbo,ebo;glGenVertexArrays(1,&vao);glGenBuffers(1,&vbo);glGenBuffers(1,&ebo);
   glBindVertexArray(vao);glBindBuffer(GL_ARRAY_BUFFER,vbo);glBufferData(GL_ARRAY_BUFFER,verts.size()*sizeof(V),verts.data(),GL_STATIC_DRAW);
   glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,ebo);glBufferData(GL_ELEMENT_ARRAY_BUFFER,idx.size()*sizeof(unsigned),idx.data(),GL_STATIC_DRAW);
@@ -73,7 +82,7 @@ int main(int argc,char**argv){
   glEnableVertexAttribArray(1);glVertexAttribPointer(1,3,GL_FLOAT,GL_FALSE,sizeof(V),(void*)(3*sizeof(float)));
   glEnableVertexAttribArray(2);glVertexAttribPointer(2,2,GL_FLOAT,GL_FALSE,sizeof(V),(void*)(6*sizeof(float)));
   int tw=0,th=0;GLuint T=panelRaw?loadRaw(panelRaw,&tw,&th):0;
-  if(!T){T=procTex();std::printf("panel: procedural\n");}else std::printf("panel: %s %dx%d\n",panelRaw,tw,th);
+  if(!T)T=procTex();
   glEnable(GL_DEPTH_TEST);
   float l=0,r=W,b=H,t=0,n=-200.f,f=200.f;
   float mvp[16]={2/(r-l),0,0,0, 0,2/(t-b),0,0, 0,0,-2/(f-n),0, -(r+l)/(r-l),-(t+b)/(t-b),-(f+n)/(f-n),1};
@@ -92,6 +101,6 @@ int main(int argc,char**argv){
     glBindVertexArray(vao);glDrawElements(GL_TRIANGLES,(GLsizei)idx.size(),GL_UNSIGNED_INT,0);
     glfwSwapBuffers(win);glfwPollEvents();if(headless)break;
   }
-  std::printf("phase6_ok model=%s verts=%zu indices=%zu btn=%d led=%d lcd=%d chrome=%d\n",model->name,verts.size(),idx.size(),nBtn,nLed,nLcd,nChrome);
+  std::printf("phase7_ok model=%s verts=%zu indices=%zu draws=1\n",model->name,verts.size(),idx.size());
   glfwDestroyWindow(win);glfwTerminate();return 0;
 }
