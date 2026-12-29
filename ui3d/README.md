@@ -1,13 +1,16 @@
-# ui3d Phase 5
+# ui3d Phase 6
 
-Multi-model GL 3.3 prototype (8600 GS class):
+GL 3.3 prototype: multi-model + **chrome** (playlist / transport / LCD / device).
 
 ```bash
+# Linux
 ./ui3d_phase3 --headless --model legacy --panel artifacts/panels/sc88pro.raw
-./ui3d_phase3 --headless --model 8850 --panel artifacts/panels/sc8850.raw
-./ui3d_phase3 --headless --model 880 --panel artifacts/panels/sc880.raw
-./ui3d_phase3 --headless --model cm --panel artifacts/panels/cm32l.raw
-./ui3d_phase3 --headless --model mv30 --panel artifacts/panels/mv30.raw
+
+# Windows x64 (CI artifact)
+ui3d_phase3.exe --headless --model legacy --panel sc88pro.raw
 ```
 
-Hit testing remains RmlUi 2D.
+Models: `legacy` `8850` `880` `cm` `mv30`
+
+Target: GeForce 8600 GS class (NdotL, ≤1024 panel edge).
+Hits: RmlUi 2D unchanged.

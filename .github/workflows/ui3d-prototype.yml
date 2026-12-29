@@ -1,4 +1,4 @@
-name: UI3D phase5 prototype
+name: UI3D phase6 prototype
 on:
   workflow_dispatch:
   push:
@@ -9,7 +9,7 @@ on:
 permissions:
   contents: read
 jobs:
-  build:
+  linux:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -20,7 +20,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             build-essential cmake libgl1-mesa-dev libx11-dev libxrandr-dev \
             libxinerama-dev libxcursor-dev libxi-dev xvfb
-      - name: Cache pip + cmake + glad + panels
+      - name: Cache
         uses: actions/cache@v4
         with:
           path: |
@@ -28,10 +28,9 @@ jobs:
             build-ui3d
             ui3d/third_party/glad
             artifacts/panels
-          key: ui3d-phase5-${{ runner.os }}-${{ hashFiles('ui3d/**', 'tools/panel_to_raw.py') }}
-          restore-keys: |
-            ui3d-phase5-${{ runner.os }}-
-      - name: Checkout 55 panel assets
+          key: ui3d-p6-linux-${{ hashFiles('ui3d/**', 'tools/panel_to_raw.py') }}
+          restore-keys: ui3d-p6-linux-
+      - name: Checkout 55 panels
         uses: actions/checkout@v4
         with:
           repository: jinsanjjg-code/55
@@ -44,7 +43,7 @@ jobs:
             source/ronaldo/88emu/88emuplayer/assets/cm32l_panel.png
             source/ronaldo/88emu/88emuplayer/assets/mv30_panel.png
           sparse-checkout-cone-mode: false
-      - name: Panels to RAW3
+      - name: Panels RAW3
         run: |
           python3 -m pip install --user Pillow
           mkdir -p artifacts/panels
@@ -53,15 +52,13 @@ jobs:
             tag=${pair%%:*}; file=${pair##*:}
             python3 tools/panel_to_raw.py --in "$A/$file" --out "artifacts/panels/${tag}.raw" --max-edge 1024
           done
-      - name: Generate glad
+      - name: Glad + build
         run: |
           python3 -m pip install --user glad
           python3 -m glad --profile=core --api=gl=3.3 --generator=c --out-path=ui3d/third_party/glad
-      - name: Configure & build
-        run: |
           cmake -S ui3d -B build-ui3d -DCMAKE_BUILD_TYPE=Release
           cmake --build build-ui3d --parallel 2
-      - name: Headless all models
+      - name: Headless models
         run: |
           set -e
           for m in legacy 8850 880 cm mv30; do
@@ -72,14 +69,61 @@ jobs:
               cm) p=artifacts/panels/cm32l.raw ;;
               mv30) p=artifacts/panels/mv30.raw ;;
             esac
-            echo "=== model $m ==="
             xvfb-run -a ./build-ui3d/ui3d_phase3 --headless --model "$m" --panel "$p"
           done
-      - name: Upload
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
-          name: ui3d-phase5-linux
+          name: ui3d-phase6-linux
           path: |
             build-ui3d/ui3d_phase3
             artifacts/panels
+          retention-days: 14
+
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            build-ui3d-win
+            ui3d/third_party/glad
+            artifacts/panels
+          key: ui3d-p6-win-${{ hashFiles('ui3d/**', 'tools/panel_to_raw.py') }}
+          restore-keys: ui3d-p6-win-
+      - name: Checkout 55 panels
+        uses: actions/checkout@v4
+        with:
+          repository: jinsanjjg-code/55
+          ref: main
+          path: gearmulator
+          sparse-checkout: |
+            source/ronaldo/88emu/88emuplayer/assets/sc88pro_panel.png
+          sparse-checkout-cone-mode: false
+      - name: Panel + glad + build (x64)
+        shell: bash
+        run: |
+          python -m pip install --user Pillow glad
+          mkdir -p artifacts/panels
+          python tools/panel_to_raw.py \
+            --in gearmulator/source/ronaldo/88emu/88emuplayer/assets/sc88pro_panel.png \
+            --out artifacts/panels/sc88pro.raw --max-edge 1024
+          python -m glad --profile=core --api=gl=3.3 --generator=c --out-path=ui3d/third_party/glad
+          cmake -S ui3d -B build-ui3d-win -A x64 -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-ui3d-win --config Release --parallel 2
+      - name: Headless run Windows
+        shell: bash
+        run: |
+          EXE=$(find build-ui3d-win -name 'ui3d_phase3.exe' | head -1)
+          echo "exe=$EXE"
+          "$EXE" --headless --model legacy --panel artifacts/panels/sc88pro.raw
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ui3d-phase6-windows-x64
+          path: |
+            build-ui3d-win/**/ui3d_phase3.exe
+            build-ui3d-win/**/shaders/**
+            artifacts/panels/sc88pro.raw
           retention-days: 14
