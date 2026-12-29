@@ -1,0 +1,48 @@
+name: UI3D phase3 prototype
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'ui3d/**'
+      - '.github/workflows/ui3d-prototype.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake libgl1-mesa-dev libx11-dev libxrandr-dev \
+            libxinerama-dev libxcursor-dev libxi-dev xvfb
+      - name: Cache pip glad + cmake build
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/pip
+            build-ui3d
+            ui3d/third_party/glad
+          key: ui3d-phase3-${{ runner.os }}-${{ hashFiles('ui3d/**') }}
+          restore-keys: |
+            ui3d-phase3-${{ runner.os }}-
+      - name: Generate glad
+        run: |
+          python3 -m pip install --user glad
+          python3 -m glad --profile=core --api=gl=3.3 --generator=c --out-path=ui3d/third_party/glad
+      - name: Configure & build
+        run: |
+          cmake -S ui3d -B build-ui3d -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-ui3d --parallel 2
+      - name: Headless run
+        run: |
+          xvfb-run -a ./build-ui3d/ui3d_phase3 --headless
+      - name: Upload binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui3d-phase3-linux
+          path: build-ui3d/ui3d_phase3
+          retention-days: 14
