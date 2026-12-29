@@ -1,5 +1,5 @@
-// Phase 5: multi-model (Legacy/8850/880/CM/MV30) + multi-panel albedo.
-// GL 3.3 / 8600 GS. Hits remain RmlUi 2D.
+// Phase 6: multi-model + chrome (playlist/transport/LCD/device) + multi-panel.
+// GL 3.3 / 8600 GS. Hits remain RmlUi 2D. Windows + Linux CI.
 #include <cstdio>
 #include <cmath>
 #include <vector>
@@ -15,6 +15,15 @@ static const float W=612.f,H=187.f,KX=126.f,KY=38.f,KR=14.f;
 struct V{float p[3],n[3],uv[2];};
 struct Ctrl{const char* id; float x,y,w,h; int led;};
 
+static const Ctrl kChrome[]={
+  {"playlist",8,8,96,120,3},
+  {"btPlaylistAdd",8,132,28,20,0},
+  {"btPlayerToggle",40,132,28,20,0},
+  {"btPlayerStop",72,132,28,20,0},
+  {"hardwareLcd",156,22,209,76,2},
+  {"btDeviceSelect",370,8,40,16,0},
+  {"outputVolumeWell",112,24,28,28,3},
+};
 static const Ctrl kLegacy[]={
   {"btAll",420,14,15,15,0},{"btMute",420,40,15,15,0},{"btSc55Map",420,66,15,15,0},{"btSc88Map",420,92,15,15,0},
   {"btPreview",116,78,20,20,0},{"btUserInst",311,166,27,9,0},{"btSelect",339,166,27,9,0},
@@ -60,6 +69,7 @@ static const Model kModels[]={
   {"mv30",kMv30,(int)(sizeof(kMv30)/sizeof(kMv30[0])),"mv30"},
 };
 static const int kModelN=(int)(sizeof(kModels)/sizeof(kModels[0]));
+static const int kChromeN=(int)(sizeof(kChrome)/sizeof(kChrome[0]));
 
 static std::string slurp(const char* p){std::ifstream f(p);if(!f)return{};std::ostringstream o;o<<f.rdbuf();return o.str();}
 static GLuint sh(GLenum t,const char*s){GLuint x=glCreateShader(t);glShaderSource(x,1,&s,0);glCompileShader(x);GLint ok=0;glGetShaderiv(x,GL_COMPILE_STATUS,&ok);if(!ok){char l[512];glGetShaderInfoLog(x,512,0,l);std::fprintf(stderr,"%s\n",l);}return x;}
@@ -94,6 +104,7 @@ static void raised(std::vector<V>&v,std::vector<unsigned>&ix,float x,float y,flo
   float u0=x/W,v0=y/H,u1=(x+w)/W,v1=(y+h)/H;
   quadUV(v,ix,x,y,x+w,y+h,z,0,0,1,u0,v0,u1,v1);
 }
+static float zFor(int kind){if(kind==2)return 0.4f;if(kind==1)return 1.5f;if(kind==3)return 0.8f;return 1.2f;}
 static GLuint loadRaw(const char* path,int*outW,int*outH){
   std::ifstream f(path,std::ios::binary);if(!f)return 0;
   std::string magic;int tw=0,th=0;f>>magic>>tw>>th;if(magic!="RAW3"||tw<=0||th<=0)return 0;f.get();
@@ -126,21 +137,26 @@ int main(int argc,char**argv){
   glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR,3);glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR,3);
   glfwWindowHint(GLFW_OPENGL_PROFILE,GLFW_OPENGL_CORE_PROFILE);
   if(headless)glfwWindowHint(GLFW_VISIBLE,GLFW_FALSE);
-  GLFWwindow* win=glfwCreateWindow(1224,374,"sc5 ui3d phase5",nullptr,nullptr);
-  if(!win){glfwTerminate();return 2;}
+  GLFWwindow* win=glfwCreateWindow(1224,374,"sc5 ui3d phase6",nullptr,nullptr);
+  if(!win){std::fprintf(stderr,"glfw window failed\n");glfwTerminate();return 2;}
   glfwMakeContextCurrent(win);
   if(!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress))return 3;
-  std::printf("GL: %s model=%s panelTag=%s\n",glGetString(GL_VERSION),model->name,model->panelTag);
+  std::printf("GL: %s model=%s\n",glGetString(GL_VERSION),model->name);
   std::string vs=slurp("shaders/basic.vert");if(vs.empty())vs=slurp("ui3d/shaders/basic.vert");
   std::string fs=slurp("shaders/basic.frag");if(fs.empty())fs=slurp("ui3d/shaders/basic.frag");
   if(vs.empty()||fs.empty())return 4;
   GLuint P=mkprog(vs.c_str(),fs.c_str());
   std::vector<V> verts;std::vector<unsigned> idx;
   chassis(verts,idx,12.f);cyl(verts,idx,KX,KY,KR,16);
-  int nBtn=0,nLed=0;
+  int nBtn=0,nLed=0,nLcd=0,nChrome=0;
+  for(int i=0;i<kChromeN;i++){
+    const Ctrl&c=kChrome[i];
+    raised(verts,idx,c.x,c.y,c.w,c.h,zFor(c.led));
+    if(c.led==2)nLcd++;else if(c.led==3)nChrome++;else if(c.led==1)nLed++;else nBtn++;
+  }
   for(int i=0;i<model->n;i++){
     const Ctrl&c=model->ctrls[i];
-    raised(verts,idx,c.x,c.y,c.w,c.h,c.led?1.5f:1.2f);
+    raised(verts,idx,c.x,c.y,c.w,c.h,zFor(c.led));
     if(c.led)nLed++;else nBtn++;
   }
   GLuint vao,vbo,ebo;glGenVertexArrays(1,&vao);glGenBuffers(1,&vbo);glGenBuffers(1,&ebo);
@@ -168,11 +184,12 @@ int main(int argc,char**argv){
     glActiveTexture(GL_TEXTURE0);glBindTexture(GL_TEXTURE_2D,T);
     glUniform1i(glGetUniformLocation(P,"uAlbedo"),0);
     glUniform1f(glGetUniformLocation(P,"uUseTexture"),1.f);
-    glUniform3f(glGetUniformLocation(P,"uEmissive"),0.02f,0.01f,0.f);
+    glUniform3f(glGetUniformLocation(P,"uEmissive"),0.03f,0.05f,0.02f);
     glUniform3f(glGetUniformLocation(P,"uFlatColor"),.2f,.2f,.22f);
     glBindVertexArray(vao);glDrawElements(GL_TRIANGLES,(GLsizei)idx.size(),GL_UNSIGNED_INT,0);
     glfwSwapBuffers(win);glfwPollEvents();if(headless)break;
   }
-  std::printf("phase5_ok model=%s verts=%zu indices=%zu buttons=%d leds=%d\n",model->name,verts.size(),idx.size(),nBtn,nLed);
+  std::printf("phase6_ok model=%s verts=%zu indices=%zu btn=%d led=%d lcd=%d chrome=%d\n",
+    model->name,verts.size(),idx.size(),nBtn,nLed,nLcd,nChrome);
   glfwDestroyWindow(win);glfwTerminate();return 0;
 }
