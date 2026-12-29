@@ -1,0 +1,40 @@
+{
+  "target": "GeForce 8600 GS / GL3.3 / SM4.0",
+  "shader_model": "single pass: transform + diffuse*NdotL + emissive",
+  "no_pbr": true,
+  "max_texture_mb": 96,
+  "materials": {
+    "chassis_paint": {
+      "albedo_from": "panel png",
+      "specular": 0.15,
+      "roughness_proxy": 0.7,
+      "gpu": "modulate albedo * NdotL"
+    },
+    "button_plastic": {
+      "albedo_from": "svg/sprites",
+      "specular": 0.25
+    },
+    "led_plastic": {
+      "emissive_on": [1.0, 0.2, 0.15],
+      "emissive_green": [0.2, 1.0, 0.2],
+      "emissive_amber": [1.0, 0.7, 0.1]
+    },
+    "lcd_glass": {
+      "albedo": [0.05, 0.07, 0.06],
+      "emissive_text": true
+    },
+    "knob_plastic": {
+      "albedo_from": "knob spritesheet frame",
+      "rotation_degrees": "value/frames*270"
+    },
+    "metal_bezel": {
+      "albedo_from": "panel",
+      "specular": 0.35
+    }
+  },
+  "atlas_policy": {
+    "panel_max_edge_px": 1024,
+    "downscale_if_over_vram_budget": true,
+    "knob_atlas_keep_128": true
+  }
+}
