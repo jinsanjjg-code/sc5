@@ -1,0 +1,72 @@
+name: Windows x64 (from 55)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/windows-x64.yml'
+      - 'README.md'
+      - 'AGENTS.md'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: 88emuPlayer - Windows x64 (source: jinsanjjg-code/55)
+    runs-on: windows-2022
+    timeout-minutes: 60
+    env:
+      BUILD_TYPE: Release
+    steps:
+      - name: Checkout 55 with submodules
+        uses: actions/checkout@v4
+        with:
+          repository: jinsanjjg-code/55
+          ref: main
+          submodules: recursive
+          path: gearmulator
+
+      - name: Set up MSVC x64
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      # Aggressive cache: CMake build tree + object files (commit-specific primary key + restore prefixes)
+      - name: Restore Windows x64 CMake build cache
+        uses: actions/cache@v4
+        with:
+          path: gearmulator/build
+          key: sc5-55-windows-x64-${{ runner.os }}-${{ github.sha }}-${{ hashFiles('gearmulator/CMakeLists.txt', 'gearmulator/CMakePresets.json', 'gearmulator/.gitmodules') }}
+          restore-keys: |
+            sc5-55-windows-x64-${{ runner.os }}-${{ hashFiles('gearmulator/CMakeLists.txt', 'gearmulator/CMakePresets.json', 'gearmulator/.gitmodules') }}-
+            sc5-55-windows-x64-${{ runner.os }}-
+
+      - name: Configure 88emu only
+        working-directory: gearmulator
+        shell: pwsh
+        run: |
+          cmake --preset github-Windows -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -Dgearmulator_BUILD_JUCEPLUGIN=ON -Dgearmulator_BUILD_JUCEPLUGIN_Standalone=ON -Dgearmulator_BUILD_JUCEPLUGIN_CLAP=OFF -Dgearmulator_BUILD_INSTALLER=OFF -Dgearmulator_COMPONENT_DSPBRIDGE=OFF -Dgearmulator_SYNTH_OSIRUS=OFF -Dgearmulator_SYNTH_OSTIRUS=OFF -Dgearmulator_SYNTH_VAVRA=OFF -Dgearmulator_SYNTH_GOLDFINGER=OFF -Dgearmulator_SYNTH_XENIA=OFF -Dgearmulator_SYNTH_NODALRED2X=OFF -Dgearmulator_SYNTH_JE8086=OFF -Dgearmulator_SYNTH_88EMU=ON -Dgearmulator_SYNTH_SXX330=OFF -Dgearmulator_SYNTH_OL3S=OFF -Dgearmulator_SYNTH_DIGISPACE=OFF -Dgearmulator_SYNTH_JADE=OFF -Dgearmulator_SYNTH_SONIQVX=OFF -Dgearmulator_SYNTH_NOVA=OFF
+
+      - name: Build 88emu standalone and CLI
+        working-directory: gearmulator
+        run: cmake --build build --config Release --target 88emuplayer_Standalone 88EmuCli --parallel 4
+
+      - name: Stage standalone package
+        working-directory: gearmulator
+        shell: pwsh
+        run: |
+          cmake --install build --config Release --component 88emuPlayer-Standalone --prefix package
+          $standalone = Get-ChildItem -Path package -Recurse -File | Where-Object { $_.Extension -eq '.exe' -and $_.BaseName -ieq '88emuPlayer' }
+          $cli = Get-ChildItem -Path package -Recurse -File | Where-Object { $_.Name -ieq '88EmuCli.exe' }
+          if (-not $standalone) { throw '88emuPlayer standalone executable was not installed.' }
+          if (-not $cli) { throw '88EmuCli.exe was not installed.' }
+          Compress-Archive -Path package\* -DestinationPath 88emuPlayer-windows-x64.zip -CompressionLevel Optimal -Force
+
+      - name: Upload Windows x64 build
+        uses: actions/upload-artifact@v4
+        with:
+          name: 88emuPlayer-windows-x64
+          path: gearmulator/88emuPlayer-windows-x64.zip
+          if-no-files-found: error
+          retention-days: 14
