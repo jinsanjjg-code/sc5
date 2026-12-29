@@ -1,0 +1,46 @@
+name: UI map extract
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/extract_ui_map.py'
+      - 'tools/build_ui_atlas.py'
+      - '.github/workflows/ui-map.yml'
+permissions:
+  contents: read
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout sc5 tools
+        uses: actions/checkout@v4
+      - name: Checkout 55 assets
+        uses: actions/checkout@v4
+        with:
+          repository: jinsanjjg-code/55
+          ref: main
+          path: gearmulator
+          sparse-checkout: |
+            source/ronaldo/88emu/88emuplayer/assets
+          sparse-checkout-cone-mode: false
+      - name: Extract element map
+        run: |
+          mkdir -p artifacts
+          python3 tools/extract_ui_map.py \
+            --assets gearmulator/source/ronaldo/88emu/88emuplayer/assets \
+            --out artifacts/UI_ELEMENT_MAP_FULL.json
+      - name: Atlas budget report
+        run: |
+          python3 tools/build_ui_atlas.py \
+            --assets gearmulator/source/ronaldo/88emu/88emuplayer/assets \
+            --map artifacts/UI_ELEMENT_MAP_FULL.json \
+            --out artifacts/UI_ATLAS_BUDGET.json
+      - name: Upload map artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-element-map
+          path: |
+            artifacts/UI_ELEMENT_MAP_FULL.json
+            artifacts/UI_ATLAS_BUDGET.json
+          retention-days: 14
