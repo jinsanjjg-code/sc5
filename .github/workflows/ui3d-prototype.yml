@@ -93,7 +93,7 @@ jobs:
             artifacts/panels
           key: ui3d-p6-win-${{ hashFiles('ui3d/**', 'tools/panel_to_raw.py') }}
           restore-keys: ui3d-p6-win-
-      - name: Checkout 55 panels
+      - name: Checkout 55 panel
         uses: actions/checkout@v4
         with:
           repository: jinsanjjg-code/55
@@ -102,7 +102,7 @@ jobs:
           sparse-checkout: |
             source/ronaldo/88emu/88emuplayer/assets/sc88pro_panel.png
           sparse-checkout-cone-mode: false
-      - name: Panel + glad + build (x64)
+      - name: Panel + glad + build x64
         shell: bash
         run: |
           python -m pip install --user Pillow glad
@@ -113,17 +113,19 @@ jobs:
           python -m glad --profile=core --api=gl=3.3 --generator=c --out-path=ui3d/third_party/glad
           cmake -S ui3d -B build-ui3d-win -A x64 -DCMAKE_BUILD_TYPE=Release
           cmake --build build-ui3d-win --config Release --parallel 2
-      - name: Headless run Windows
+      - name: Mesh-only smoke (no display on GH Windows runners)
         shell: bash
         run: |
           EXE=$(find build-ui3d-win -name 'ui3d_phase3.exe' | head -1)
           echo "exe=$EXE"
-          "$EXE" --headless --model legacy --panel artifacts/panels/sc88pro.raw
+          test -f "$EXE"
+          "$EXE" --mesh-only --model legacy
       - uses: actions/upload-artifact@v4
         with:
           name: ui3d-phase6-windows-x64
           path: |
-            build-ui3d-win/**/ui3d_phase3.exe
-            build-ui3d-win/**/shaders/**
+            build-ui3d-win/Release/ui3d_phase3.exe
+            build-ui3d-win/Release/shaders
             artifacts/panels/sc88pro.raw
           retention-days: 14
+          if-no-files-found: error
