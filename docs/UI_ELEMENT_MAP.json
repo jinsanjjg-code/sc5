@@ -1,0 +1,47 @@
+{
+  "source_repo": "jinsanjjg-code/55",
+  "primary_document": "source/ronaldo/88emu/88emuplayer/assets/emu88Player.rml",
+  "ui_stack": ["JUCE", "RmlUi", "panel_png", "svg_faces"],
+  "target_gpu": {
+    "name": "GeForce 8600 GS",
+    "opengl": "3.3",
+    "shader_model": "4.0",
+    "vram_mb_typical": [256, 512],
+    "notes": "Shallow 3D only; atlas albedo; no PBR; batch draws"
+  },
+  "global": [
+    {"id": "Root", "type": "body", "notes": "rootScale 1.7"},
+    {"id": "hardwarePanel", "type": "img", "asset": "*_panel.png", "role": "chassis"},
+    {"id": "playlist", "type": "div", "role": "playlist"},
+    {"id": "playlistEntries", "type": "div", "role": "playlist_items"},
+    {"id": "btPlaylistAdd", "type": "button", "role": "add_files"},
+    {"id": "btPlayerToggle", "type": "button", "role": "play_pause"},
+    {"id": "btPlayerStop", "type": "button", "role": "stop"},
+    {"id": "hardwareLcd", "type": "div", "role": "lcd_primary"},
+    {"id": "hardwareLcd2", "type": "div", "role": "lcd_secondary_cm64"},
+    {"id": "outputVolume", "type": "knob", "role": "master_volume", "priority_3d": 1},
+    {"id": "btDeviceSelect", "type": "button", "role": "device_select"}
+  ],
+  "modelLegacy": {
+    "buttons": ["btAll", "btMute", "btSc55Map", "btSc88Map", "btPreview", "btUserInst", "btSelect", "btPartL", "btPartR", "btInstL", "btInstR", "btLevelL", "btLevelR", "btPanL", "btPanR", "btReverbL", "btReverbR", "btChorusL", "btChorusR", "btKeyShiftL", "btKeyShiftR", "btMidiChL", "btMidiChR", "btVibRateL", "btVibRateR", "btVibDepthL", "btVibDepthR", "btVibDelayL", "btVibDelayR"],
+    "leds": ["ledSelectBottom", "ledSelectMiddle", "ledSelectTop", "ledEfx"]
+  },
+  "model8850": {
+    "buttons": ["bt8850Edit", "bt8850PartL", "bt8850PartR", "bt8850Drum", "bt8850Variation", "bt8850Instrument", "bt8850Effects", "bt8850Exit", "bt8850Enter", "bt8850Shift", "bt8850Solo", "bt8850Mute", "bt8850Dec", "bt8850Inc", "bt8850F1", "bt8850F2", "bt8850F3", "bt8850F4", "bt8850InstMap", "bt8850Preview"],
+    "knobs": ["bt8850Value"]
+  },
+  "model880": {
+    "buttons": ["bt880PartL", "bt880PartR", "bt880Up", "bt880Left", "bt880Down", "bt880Right", "bt880Perf", "bt880Patch", "bt880Tone", "bt880Rhythm", "bt880Mfx", "bt880Edit", "bt880System", "bt880Utility", "bt880Write", "bt880Info", "bt880Enter", "bt880Exit", "bt880Preview"],
+    "knobs": ["bt880Value"],
+    "overlays": ["lcdOverlay"]
+  },
+  "modelCmBezel": {
+    "leds": ["ledCmMidi"]
+  },
+  "modelMv30Panel": {
+    "notes": "Faces from mv30_assets.png over mv30_panel.png wells; ids btMv30*"
+  },
+  "panel_assets": ["mt32_panel.png", "cm32l_panel.png", "cm32p_panel.png", "cm64_panel.png", "sc55_panel.png", "sc55mk2_panel.png", "sc55pc_panel.png", "sc88_panel.png", "sc88pro_panel.png", "sc88vl_panel.png", "sc88exp_panel.png", "sc880_panel.png", "sc8820_panel.png", "sc8850_panel.png", "mv30_panel.png", "proe_panel.png"],
+  "knob_assets": ["knob.png", "cm_volume_knob.png", "value_knob.png"],
+  "documents": ["emu88Player.rml", "emu88PlayerSettings.rml", "emu88PartEditor.rml"]
+}
