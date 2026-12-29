@@ -2,18 +2,16 @@
 
 | Phase | Status | Notes |
 |-------|--------|-------|
-| 0–7 | **done** | inventory → 8600 GS budget prototype |
-| **GL integration design** | **done** | `docs/GL_PATH_INTEGRATION.md` |
-| I1–I5 (55 runtime) | **pending** | not started in 55 |
+| 0–7 | **done** | prototype + 8600 GS budget |
+| GL design | **done** | `docs/GL_PATH_INTEGRATION.md` |
+| **3D UI Windows package** | **building via CI** | `build-3d-ui.yml` → `88emuPlayer-UI3D-windows-x64` |
+| I1–I5 in 55 Editor | **pending** | full player still 2D RmlUi |
 
-## Builds
+## Artifacts
 
-- **ui3d prototype:** Windows x64 only (`ui3d-prototype.yml`)
-- **Full 55 player:** `windows-x64.yml`
-- Linux ui3d CI: removed
+| Name | What |
+|------|------|
+| `88emuPlayer-UI3D-windows-x64` | 3D UI preview exe + panels + shaders |
+| `88emuPlayer-windows-x64` | Full 2D player from 55 (`windows-x64.yml`) |
 
-## Next coding step (when requested)
-
-**I1:** `UiScene3D` stub + `EMU88_UI3D` flag in 55 — still pure 2D if flag off.
-
-Hits remain RmlUi 2D under the recommended design.
+Linux ui3d CI: not used.

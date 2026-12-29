@@ -1,0 +1,91 @@
+name: Build 3D UI Windows x64
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'ui3d/**'
+      - 'tools/**'
+      - '.github/workflows/build-3d-ui.yml'
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            build-ui3d-win
+            ui3d/third_party/glad
+            artifacts/panels
+          key: build-3dui-win-${{ hashFiles('ui3d/**', 'tools/panel_to_raw.py') }}
+          restore-keys: build-3dui-win-
+      - name: Checkout 55 panels
+        uses: actions/checkout@v4
+        with:
+          repository: jinsanjjg-code/55
+          ref: main
+          path: gearmulator
+          sparse-checkout: |
+            source/ronaldo/88emu/88emuplayer/assets/sc88pro_panel.png
+            source/ronaldo/88emu/88emuplayer/assets/sc8850_panel.png
+            source/ronaldo/88emu/88emuplayer/assets/sc880_panel.png
+            source/ronaldo/88emu/88emuplayer/assets/cm32l_panel.png
+            source/ronaldo/88emu/88emuplayer/assets/mv30_panel.png
+          sparse-checkout-cone-mode: false
+      - name: Panels RAW3 (edge 512) + glad + build
+        shell: bash
+        run: |
+          python -m pip install --user Pillow glad
+          mkdir -p artifacts/panels
+          A=gearmulator/source/ronaldo/88emu/88emuplayer/assets
+          for pair in sc88pro:sc88pro_panel.png sc8850:sc8850_panel.png sc880:sc880_panel.png cm32l:cm32l_panel.png mv30:mv30_panel.png; do
+            tag=${pair%%:*}; file=${pair##*:}
+            python tools/panel_to_raw.py --in "$A/$file" --out "artifacts/panels/${tag}.raw" --max-edge 512
+          done
+          python -m glad --profile=core --api=gl=3.3 --generator=c --out-path=ui3d/third_party/glad
+          cmake -S ui3d -B build-ui3d-win -A x64 -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-ui3d-win --config Release --parallel 2
+      - name: Budget all models
+        shell: bash
+        run: |
+          EXE=build-ui3d-win/Release/ui3d_phase3.exe
+          test -f "$EXE"
+          for m in legacy 8850 880 cm mv30; do
+            "$EXE" --mesh-only --model "$m" --budget
+          done
+          python tools/check_ui3d_budget.py --raw artifacts/panels/sc88pro.raw
+      - name: Stage package
+        shell: bash
+        run: |
+          PKG=package/88emuPlayer-UI3D-windows-x64
+          mkdir -p "$PKG/panels" "$PKG/shaders"
+          cp build-ui3d-win/Release/ui3d_phase3.exe "$PKG/88emuPlayer-UI3D.exe"
+          cp -r build-ui3d-win/Release/shaders/* "$PKG/shaders/" 2>/dev/null || cp -r ui3d/shaders/* "$PKG/shaders/"
+          cp artifacts/panels/*.raw "$PKG/panels/"
+          cat > "$PKG/README.txt" << 'EOF'
+          88emuPlayer UI3D preview (Windows x64)
+          ======================================
+          OpenGL 3.3 chassis + controls (8600 GS budget).
+          Hits/logic of full player remain in RmlUi (see sc5 docs/GL_PATH_INTEGRATION.md).
+
+          Run (needs a display / GPU):
+            88emuPlayer-UI3D.exe --model legacy --panel panels/sc88pro.raw
+            88emuPlayer-UI3D.exe --model 8850 --panel panels/sc8850.raw
+            88emuPlayer-UI3D.exe --model 880 --panel panels/sc880.raw
+            88emuPlayer-UI3D.exe --model cm --panel panels/cm32l.raw
+            88emuPlayer-UI3D.exe --model mv30 --panel panels/mv30.raw
+
+          Headless mesh check:
+            88emuPlayer-UI3D.exe --mesh-only --model legacy --budget
+          EOF
+          cd package && powershell -Command "Compress-Archive -Path '88emuPlayer-UI3D-windows-x64\*' -DestinationPath '..\88emuPlayer-UI3D-windows-x64.zip' -Force"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 88emuPlayer-UI3D-windows-x64
+          path: 88emuPlayer-UI3D-windows-x64.zip
+          if-no-files-found: error
+          retention-days: 14
