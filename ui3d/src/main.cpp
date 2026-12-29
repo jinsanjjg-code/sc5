@@ -5,8 +5,10 @@
 #include <string>
 #include <fstream>
 #include <sstream>
-#include <GLFW/glfw3.h>
+
 #include <glad/glad.h>
+#define GLFW_INCLUDE_NONE
+#include <GLFW/glfw3.h>
 
 static const float W=612.f,H=187.f,KX=126.f,KY=38.f,KR=14.f;
 struct V{float p[3],n[3],uv[2];};
@@ -57,7 +59,7 @@ int main(int argc,char**argv){
   GLFWwindow* win=glfwCreateWindow(1224,374,"sc5 ui3d phase3",nullptr,nullptr);
   if(!win){glfwTerminate();return 2;}
   glfwMakeContextCurrent(win);
-  if(!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress))return 3;
+  if(!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)){std::fprintf(stderr,"glad load failed\n");return 3;}
   std::printf("GL: %s\n",glGetString(GL_VERSION));
   std::string vs=slurp("shaders/basic.vert");if(vs.empty())vs=slurp("ui3d/shaders/basic.vert");
   std::string fs=slurp("shaders/basic.frag");if(fs.empty())fs=slurp("ui3d/shaders/basic.frag");
