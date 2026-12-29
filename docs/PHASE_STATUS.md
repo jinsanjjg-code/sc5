@@ -3,22 +3,20 @@
 | Phase | Status | Notes |
 |-------|--------|-------|
 | 0–6 | **done** | inventory → chrome |
-| **7** | **in progress** | 8600 GS budget: edge≤512, mesh-only caps, Windows-only CI |
+| **7** | **done** | 8600 GS budget + Windows-only CI |
 
 ## Builds
 
-- **Windows x64 only** for ui3d (`ui3d-prototype.yml` on `windows-2022`)
-- Full 55 player: `windows-x64.yml`
-- Linux ui3d job removed (not required)
+- **ui3d:** Windows x64 only (`ui3d-prototype.yml` → artifact `ui3d-phase7-windows-x64`)
+- **Full 55 player:** `windows-x64.yml`
+- Linux ui3d CI: removed (not required)
 
-## Phase 7 budget (GeForce 8600 GS class)
+## Phase 7 budget
 
-| Limit | Value |
-|-------|-------|
-| Panel max edge | **512** |
-| Shader | GL 3.3 NdotL + emissive (no PBR) |
-| Draw | 1 batched mesh / model view |
-| Knob | 16-seg cylinder |
-| Mesh-only CI | all models must print `phase7_ok` / budget OK |
+- Panel max edge **512**
+- Mesh verts ≤ 8000, indices ≤ 24000
+- Knob 12-seg, single draw batch
+- NdotL + emissive only
+- CI: `--mesh-only --budget` all models + `tools/check_ui3d_budget.py`
 
-Hits still RmlUi 2D. Not a full product claim.
+**Not claimed:** full app integrated 3D product; hits still RmlUi 2D; no real 8600 GS hardware timing in CI.
